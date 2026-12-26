@@ -25,7 +25,6 @@
 int main() {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_WINDOW_MAXIMIZED);
     InitWindow(1500, 1000, "hello world");
-    SetTargetFPS(144);
 
     World w;
 #ifdef MACOS_APP
@@ -56,12 +55,30 @@ int main() {
     w.init_finish();
     render_init(w);
 
+    double active_until = GetTime() + .5;
     while (true) {
         BeginDrawing();
         SetWindowTitle(TextFormat("fps: %d", GetFPS()));
 
         update(w);
         render(w);
+
+        // Leave time for the wire and gate animations to finish after the last move.
+        if (w.move.stage != STAGE_NONE || !w.buffered_actions.empty() ||
+            IsMouseButtonDown(MOUSE_BUTTON_LEFT) || IsMouseButtonDown(MOUSE_BUTTON_RIGHT) ||
+            IsMouseButtonDown(MOUSE_BUTTON_MIDDLE) || GetMouseWheelMove() != 0 ||
+            GetKeyPressed() || IsKeyDown(KEY_Z) || IsKeyDown(KEY_X) || IsWindowResized())
+            active_until = GetTime() + .5;
+
+        bool idle = GetTime() >= active_until;
+        // The selection outline is the only animation that continues at rest.
+        bool pulse = idle && IsWindowFocused() &&
+            std::any_of(w.tiles.begin(), w.tiles.end(), [](const Tile &t) { return t.selected; });
+        SetTargetFPS(pulse ? 20 : 144);
+        if (idle && !pulse)
+            EnableEventWaiting();
+        else
+            DisableEventWaiting();
 
         EndDrawing();
 

@@ -616,7 +616,8 @@ void update(World &w) {
         w.animation_rate = std::max(w.animation_rate, new_animation_rate);
     else
         w.animation_rate = new_animation_rate;
-    w.animation_delta = w.animation_rate * GetFrameTime();
+    // A frame can include a long wait for input. Don't skip a move on wake-up.
+    w.animation_delta = w.animation_rate * std::min(GetFrameTime(), .05f);
 
     if (w.move.stage == STAGE_NONE)
         handle_misc_input(w, hover);
