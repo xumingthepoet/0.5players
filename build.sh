@@ -1,5 +1,9 @@
 #!/bin/bash
 
+if [[ "$(uname -s)" == Darwin && "${1:-}" != win ]]; then
+    exec bash "$(dirname "$0")/macos/build.sh" "$@"
+fi
+
 case "$1" in
     dbg|"")
         g++ -g -Og -std=c++20 -I raylib/linux_amd64/include main.cpp raylib/linux_amd64/lib/libraylib-debug.a

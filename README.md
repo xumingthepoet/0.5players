@@ -10,6 +10,22 @@ I made this just to learn some gamedev (and because I got briefly obsessed with 
 
 ---
 
+### macOS
+
+With Xcode Command Line Tools installed, run these commands from the repository:
+
+```sh
+./build.sh opt
+open 0.5players.app
+```
+
+The first build downloads and verifies the official raylib 5.5 macOS package.
+You can drag `0.5players.app` to Applications and launch it from Finder offline.
+The app stores editor saves and replays in `~/Library/Application Support/0.5players/`.
+It copies the bundled replays there on first launch.
+
+---
+
 Game controls:
  * middle-mouse-button + drag to pan (or ctrl + mouse drag)
  * mouse wheel to zoom

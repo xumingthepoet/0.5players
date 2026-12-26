@@ -209,9 +209,9 @@ void handle_misc_input(World &w, IVec hover) {
             w.num_static_vertices = -1;
 
         if (IsKeyPressed(KEY_F5))
-            w.save_to_file("save.bin");
+            w.save_to_file(w.save_file_path.c_str());
         if (IsKeyPressed(KEY_F9)) {
-            if (!w.load_from_file("save.bin", true))
+            if (!w.load_from_file(w.save_file_path.c_str(), true))
                 w.load_from_file("assets/level.bin", true);
             undoable = true;
         }

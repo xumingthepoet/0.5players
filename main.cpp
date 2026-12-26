@@ -11,6 +11,10 @@
 #include <array>
 #include <algorithm>
 #include <deque>
+#ifdef MACOS_APP
+#include <cstdlib>
+#include <filesystem>
+#endif
 
 #include "common.cpp"
 #include "serialization.cpp"
@@ -24,6 +28,25 @@ int main() {
     SetTargetFPS(144);
 
     World w;
+#ifdef MACOS_APP
+    // Finder can launch the app from any working directory. Keep user files
+    // outside the signed bundle so they survive updates.
+    namespace fs = std::filesystem;
+    fs::path resources = fs::path(GetApplicationDirectory()) / "../Resources";
+    const char *home = std::getenv("HOME");
+    if (!home || !ChangeDirectory(resources.c_str())) {
+        TraceLog(LOG_ERROR, "Cannot locate the home directory or game resources");
+        return 1;
+    }
+    fs::path data = fs::path(home) / "Library/Application Support/0.5players";
+    std::error_code error;
+    fs::create_directories(data, error);
+    if (error) TraceLog(LOG_WARNING, "Cannot create %s", data.c_str());
+    w.save_file_path = data / "save.bin";
+    w.replays_file_path = data / "replays.bin";
+    fs::copy_file("assets/replays.bin", w.replays_file_path, fs::copy_options::skip_existing, error);
+    if (error) TraceLog(LOG_WARNING, "Cannot copy the default replays");
+#endif
     if (!w.load_from_file("assets/level.bin", false))
     {
         w.clear_grid({10, 10});

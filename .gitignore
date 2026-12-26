@@ -9,3 +9,5 @@ assets/*~
 0.5players/*
 0.5players.zip
 screenshot.png
+/.build/macos/
+/0.5players.app/

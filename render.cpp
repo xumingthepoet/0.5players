@@ -422,7 +422,7 @@ void draw_tile(World &w, IVec pos, const Tile &tile, Matrix transform, bool is_e
         float t = w.move.elapsed;
         if (w.move.stage == STAGE_SECOND_HALF)
             t = 1 - t;
-        Vector2 v = pos.to_float() + Vector2(.5f, .5f) + dir_vec[w.move.dir].to_float() * t;
+        Vector2 v = pos.to_float() + Vector2{.5f, .5f} + dir_vec[w.move.dir].to_float() * t;
         transform = MatrixTranslate(v.x, 0, v.y);
     }
     for (int dir = 0; dir < 4; ++dir) {
