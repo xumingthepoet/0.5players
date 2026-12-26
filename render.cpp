@@ -291,7 +291,7 @@ void draw_selection_indicator(const World &w) {
 
 Camera3D make_camera_3d(Camera2D camera, float absolute_zoom) {
     Vector2 target = camera.target;
-    target += GetScreenToWorld2D({GetRenderWidth() * .5f, GetRenderHeight() * .5f}, camera) - GetScreenToWorld2D(camera.offset, camera);
+    target += GetScreenToWorld2D({GetScreenWidth() * .5f, GetScreenHeight() * .5f}, camera) - GetScreenToWorld2D(camera.offset, camera);
     return {.position = {target.x, 100, target.y}, .target = {target.x, 90, target.y}, .up = {0, 0, -1}, .fovy = 2.f / absolute_zoom, .projection = CAMERA_ORTHOGRAPHIC};
 }
 
@@ -474,7 +474,7 @@ void render_ui(World &w) {
 
         DrawText(TextFormat("%d %d", w.prev_hover.x, w.prev_hover.y), 10, 50, 20, GREEN);
 
-        Camera3D camera3d = make_camera_3d(w.editor.palette_camera, w.editor.palette_camera.zoom / GetRenderHeight() * 2);
+        Camera3D camera3d = make_camera_3d(w.editor.palette_camera, w.editor.palette_camera.zoom / GetScreenHeight() * 2);
         BeginMode3D(camera3d);
 
         DrawPlane({-w.editor.palette_width/2, 10., 0}, {w.editor.palette_width, 1e5}, DARKBLUE);

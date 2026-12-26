@@ -94,7 +94,7 @@ void handle_misc_input(World &w, IVec hover) {
         }
 
         bool pipette = IsKeyPressed(KEY_Q);
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || pipette) {
+        if ((w.pan_button == -1 && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || pipette) {
             Vector2 p = GetScreenToWorld2D(GetMousePosition(), w.editor.palette_camera);
             for (const EditorCell &cell : w.editor.palette) {
                 if (CheckCollisionPointRec(p, cell.rect)) {
@@ -534,24 +534,74 @@ bool move_advance_if_needed(World &w) {
     return true;
 }
 
-void update(World &w) {
-    const float zoom_sensitivity = 0.3f;
-    float zoom_amount = std::exp(zoom_sensitivity * GetMouseWheelMove());
-    if (zoom_amount != 1) {
-        // Zoom such that mouse remains stationary in the world.
-        float new_zoom = w.absolute_zoom * zoom_amount;
-        Vector2 p = GetMousePosition();
-        w.camera.target += (p / w.camera.offset - Vector2 {1.f, 1.f}) * (1/w.absolute_zoom - 1/new_zoom);
-        w.absolute_zoom = new_zoom;
-    }
-    if (IsMouseButtonDown(MOUSE_BUTTON_MIDDLE) || (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && IsKeyDown(KEY_LEFT_CONTROL))) {
-        w.camera.target -= GetMouseDelta() / w.camera.zoom;
-    }
-    w.camera.target = Vector2Max(Vector2{0, 0}, Vector2Min(w.size.to_float(), w.camera.target));
-    w.camera.offset = {(float)GetRenderWidth()/2, (float)GetRenderHeight()/2};
-    w.camera.zoom = w.absolute_zoom * w.camera.offset.y;
+void update_camera(World &w) {
+    // Mouse input uses window coordinates, even when the Retina framebuffer is twice as large.
+    float palette = w.editor.on ? w.editor.palette_width * w.editor.palette_camera.zoom : 0.f;
+    float width = std::max(1.f, GetScreenWidth() - palette);
+    float height = std::max(1.f, (float)GetScreenHeight());
+    w.camera.offset = {width * .5f, height * .5f};
 
-    IVec hover = w.hovered_cell();
+    constexpr float min_visible_cells = 14.f;
+    float min_zoom = std::min(width / w.size.x, height / w.size.y) / w.camera.offset.y;
+    float max_zoom = std::max(min_zoom, std::min(width, height) / min_visible_cells / w.camera.offset.y);
+    float zoom = std::clamp(w.absolute_zoom, min_zoom, max_zoom);
+    Vector2 mouse = GetMousePosition();
+    if (w.pan_button != -1) {
+        Vector2 delta = mouse - w.pan_mouse;
+        // An empty left click deselects on release. A drag keeps the selection.
+        if (w.pending_deselect.x == -1 || Vector2LengthSqr(delta) >= 9.f) {
+            w.pending_deselect = {-1, -1};
+            // Move the grabbed point to the cursor before applying any wheel zoom.
+            w.camera.target -= delta / (zoom * w.camera.offset.y);
+            w.pan_mouse = mouse;
+        }
+        if (!IsMouseButtonDown(w.pan_button)) {
+            if (w.pending_deselect.x != -1 && !w.editor.on)
+                w.buffered_actions.push_back(Action{.type = ACTION_SELECT, .pos = w.pending_deselect});
+            w.pending_deselect = {-1, -1};
+            w.pan_button = -1;
+        }
+    }
+
+    w.absolute_zoom = std::clamp(zoom * std::exp(.3f * GetMouseWheelMove()), min_zoom, max_zoom);
+    w.camera.zoom = w.absolute_zoom * w.camera.offset.y;
+    if (w.absolute_zoom != zoom) {
+        // Anchor the cursor using the actual zoom change, including at either limit.
+        w.camera.target += (mouse - w.camera.offset) *
+            (1.f / (zoom * w.camera.offset.y) - 1.f / w.camera.zoom);
+    }
+
+    // Center axes that fit, and keep the viewport on the board along the others.
+    Vector2 size = w.size.to_float();
+    Vector2 margin = Vector2Min(size * .5f, w.camera.offset / w.camera.zoom);
+    w.camera.target = Vector2Clamp(w.camera.target, margin, size - margin);
+
+    // Choose once at mouse-down so crossing a tile never changes the gesture.
+    if (w.pan_button == -1) {
+        if (IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE)) {
+            w.pan_button = MOUSE_BUTTON_MIDDLE;
+        } else if (!w.editor.on && IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
+            w.pan_button = MOUSE_BUTTON_RIGHT;
+        } else if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            IVec cell = w.hovered_cell();
+            if (IsKeyDown(KEY_SPACE) || IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) {
+                w.pan_button = MOUSE_BUTTON_LEFT;
+            } else if (!w.editor.on && (cell.x == -1 || w.get_cell(cell).tile == -1)) {
+                w.pan_button = MOUSE_BUTTON_LEFT;
+                w.pending_deselect = cell;
+            }
+        }
+        w.pan_mouse = mouse;
+    }
+}
+
+void update(World &w) {
+    if (IsKeyPressed(KEY_F10))
+        w.editor.on ^= 1;
+    if (w.editor.on)
+        w.editor.layout();
+    update_camera(w);
+    IVec hover = w.pan_button != -1 ? IVec{-1, -1} : w.hovered_cell();
 
     size_t effective_buffered_action_count = w.buffered_actions.size();
     if (w.dragging_tile != -1 && w.dragging_tile >= (int)w.tiles.size())
@@ -568,10 +618,6 @@ void update(World &w) {
         w.animation_rate = new_animation_rate;
     w.animation_delta = w.animation_rate * GetFrameTime();
 
-    if (IsKeyPressed(KEY_F10))
-        w.editor.on ^= 1;
-    if (w.editor.on)
-        w.editor.layout();
     if (w.move.stage == STAGE_NONE)
         handle_misc_input(w, hover);
 

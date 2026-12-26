@@ -246,8 +246,8 @@ struct Editor {
         x -= spacing;
         palette_width = -x;
 
-        palette_camera.zoom = (float)GetRenderHeight() / (column_cells * (spacing + 1.f) + spacing);
-        palette_camera.offset.x = (float)GetRenderWidth();
+        palette_camera.zoom = (float)GetScreenHeight() / (column_cells * (spacing + 1.f) + spacing);
+        palette_camera.offset.x = (float)GetScreenWidth();
     }
 };
 
@@ -371,6 +371,9 @@ struct World {
 
     float absolute_zoom = 0; // like camera.zoom but independent of resolution; (world_coords.y - camera.target.y) * absolute_zoom = screen_coords.y, where whole screen is [-1, 1]
     Camera2D camera {};
+    int pan_button = -1;
+    Vector2 pan_mouse {};
+    IVec pending_deselect {-1, -1};
     IVec prev_hover {-1, -1};
 
     MoveState move;
@@ -402,7 +405,7 @@ struct World {
 
         if (absolute_zoom == 0) {
             camera.target = size.to_float() * .5f;
-            float aspect = (float)GetRenderWidth() / (float)GetRenderHeight();
+            float aspect = (float)GetScreenWidth() / (float)GetScreenHeight();
             Vector2 ratio = Vector2 {aspect, 1.f} / size.to_float();
             absolute_zoom = std::min(ratio.x, ratio.y) * 2.f;
         }

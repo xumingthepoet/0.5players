@@ -27,8 +27,9 @@ It copies the bundled replays there on first launch.
 ---
 
 Game controls:
- * middle-mouse-button + drag to pan (or ctrl + mouse drag)
- * mouse wheel to zoom
+ * left-drag empty space or right-drag anywhere to pan
+ * middle-drag and Space/Ctrl + left-drag also work in the editor
+ * mouse wheel or two-finger scroll to zoom around the pointer, from a full map view to 14 cells across the shorter side
  * mouse click to select
  * wasd or arrows to move
  * can also drag tiles with the mouse
